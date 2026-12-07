@@ -18,7 +18,7 @@ setup(
     zip_safe=True,
     maintainer="keqing",
     maintainer_email="user@todo.todo",
-    description="Convert Pixel phone detection JSON from rosbridge into vision_msgs and CompressedImage.",
+    description="Convert Pixel detection JSON from rosbridge into vision_msgs, CompressedImage, and Imu.",
     license="Apache-2.0",
     entry_points={
         "console_scripts": [

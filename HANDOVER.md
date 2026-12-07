@@ -1,6 +1,6 @@
 # AutoDetectApp 交接
 
-Pixel 6 Pro 后摄 + Tensor 做 COCO 目标检测，并把检测、可选 JPEG、6 轴 IMU 经 rosbridge 发给 ROS 2。当前代码已退回第一版：CameraX 预览，640×480 每帧识别，没有 ARCore、没有深度、没有超广角锁定、没有 60 fps。
+Pixel 6 Pro 后摄 + Tensor 做 COCO 目标检测，并把检测、可选 JPEG、6 轴 IMU 经 rosbridge 发给同一部手机 chroot 里的 ROS 2 Humble。当前代码已退回第一版：CameraX 预览，640×480 每帧识别，没有 ARCore、没有深度、没有超广角锁定、没有 60 fps。ESP32 只计划用来引出 GPIO，还没接。
 
 设备：Pixel 6 Pro，代号 raven。系统 Android 16 / API 36。本机有 KernelSU root。应用包名 `com.example.autodetectapp`，界面中文，应用名「自动识别」。
 
@@ -12,7 +12,7 @@ Pixel 6 Pro 后摄 + Tensor 做 COCO 目标检测，并把检测、可选 JPEG�
 - 框画在 `PreviewView` 上，`FILL_CENTER`，`ImplementationMode.COMPATIBLE`，避免 SurfaceView 把叠层挖空。
 - IMU：加速度、陀螺仪、`TYPE_ROTATION_VECTOR`（融合姿态四元数）。`SENSOR_DELAY_FASTEST`，没有软件抽帧。陀螺约 416 Hz，旋转向量约 200 Hz。每个陀螺样本带上最新姿态发出去。需要 `HIGH_SAMPLING_RATE_SENSORS` 才能超过 200 Hz。
 - 可选 JPEG，默认关，打开后大约 2 秒一张（`IMAGE_INTERVAL_NS = 500_000_000`）。
-- 手机只连 rosbridge WebSocket（`ws://主机:9090`，允许明文）。三个话题都是 `std_msgs/msg/String`，`data` 里是 JSON。
+- 应用只连 rosbridge WebSocket（默认 `ws://127.0.0.1:9090`，允许明文）。三个话题都是 `std_msgs/msg/String`，`data` 里是 JSON。ROS 图在本机 Ubuntu 22.04.5 chroot 里，不在另一台电脑上。
 
 ## 源码
 
@@ -43,18 +43,15 @@ Pixel 6 Pro 后摄 + Tensor 做 COCO 目标检测，并把检测、可选 JPEG�
 - `/pixel/image/compressed`：`sensor_msgs/CompressedImage`
 - `/pixel/imu_data`：`sensor_msgs/Imu`。姿态有效时协方差对角线为 `max(accuracy, 1e-3)^2`，否则 `orientation_covariance[0] = -1`。
 
-机器人上：
+ROS 中心在手机上，不在另一台电脑上：
 
-```bash
-sudo apt install ros-$ROS_DISTRO-rosbridge-suite ros-$ROS_DISTRO-vision-msgs
-ros2 launch rosbridge_server rosbridge_websocket_launch.xml
-cd ros2
-colcon build --packages-select pixel_detect_bridge
-source install/setup.bash
-ros2 launch pixel_detect_bridge bridge.launch.py
-```
+- rootfs：`/data/local/ubuntu2204`，Ubuntu 22.04.5 arm64，KernelSU chroot。
+- 脚本和共享目录：`/data/local/ros2`。进入 chroot 用 `02-enter.sh`，直接跑 `ros2` 用 `ros2.sh`。
+- 工作区：chroot 里的 `/root/ros2_ws`，包是 `pixel_detect_bridge`。
+- 这台机器上 Humble、`rosbridge_server`、`vision_msgs` 已经装好。rosbridge 正在听 `0.0.0.0:9090`，桥接正在跑 `bridge.launch.py`。应用连 `127.0.0.1:9090` 即可。
+- 搭建和同步步骤在旁边的 `PixelRos`。合成启动文件是 `phone.launch.py`（rosbridge + 桥接）。当前这台手机不要停掉已经在听 9090 的进程。
 
-改过 IMU 或检测 JSON 之后要重新 `colcon build`。当前桥接没有深度话题。
+改过 IMU 或检测 JSON 之后，在 chroot 里对 `/root/ros2_ws` 重新 `colcon build --packages-select pixel_detect_bridge`，再重启桥接节点。当前桥接没有深度话题。ESP32 还没进这张图。
 
 ## 编译和调试
 
