@@ -2,7 +2,7 @@
 
 Pixel 6 Pro 后摄 + Tensor 做 COCO 目标检测，并把检测、可选 JPEG、6 轴 IMU 经 rosbridge 发给 ROS 2。当前代码已退回第一版：CameraX 预览，640×480 每帧识别，没有 ARCore、没有深度、没有超广角锁定、没有 60 fps。
 
-设备：Pixel 6 Pro，代号 raven，序列号 `24121FDEE0036B`。系统 Android 16 / API 36。本机有 KernelSU root。应用包名 `com.example.autodetectapp`，界面中文，应用名「自动识别」。
+设备：Pixel 6 Pro，代号 raven。系统 Android 16 / API 36。本机有 KernelSU root。应用包名 `com.example.autodetectapp`，界面中文，应用名「自动识别」。
 
 ## 当前行为
 
